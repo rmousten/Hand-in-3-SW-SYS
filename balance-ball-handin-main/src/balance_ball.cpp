@@ -29,6 +29,7 @@ int main(int argc, char *argv[]) {
 
   auto logger = std::make_shared<Logger>();
   Broker::getInstance().subscribe("btn", logger);
+  Broker::getInstance().subscribe("accl", logger);   // Aktivitet 3: log accelerometerdata
 
   // Create Publishers
   Accelerometer accl("/dev/spidev0.0");

@@ -360,3 +360,34 @@ During peer-reviewing, you will be evaluated according to this rubrics. Read the
 | **Activity 4.3: GameControl – Button**         | <ul><li>Resets the score</li><li>Places the ball at the center</li></ul>                                                                                        | <ul><li>One is missing</li></ul>                                                                        | <ul><li>Both are missing</li></ul>                                       |
 | **Activity 5: Boundary Control – GameControl** | <ul><li>Detect ball at and beyond boundary</li><li>Publishes 'boundary' message</li><li>Reduces score on 'boundary' message (=1)</li></ul>                      | <ul><li>One is missing</li></ul>                                                                        | <ul><li>Two is missing</li></ul>                                         |
 | **Activity 5: Boundary Control – Led**         | <ul><li>Led turns ON on 'boundary' message (=1)</li></ul>                                                                                                       | <ul><li>Led receives message but fails to change state</li></ul>                                        | <ul><li>Not implemented</li></ul>                                        |
+
+---
+
+## Løsning (aktivitet 1–4)
+
+### Aktivitet 1 – GPIO-driver
+Vi bruger GPIO-driveren fra øvelsen *Linux Device Driver*. Den bygges og indlæses med `insmod`, hvorefter device-noderne `/dev/my_gpio-btn` og `/dev/my_gpio-led` er tilgængelige. Vi testede noderne, før vi gik videre. Driveren skal indlæses igen efter hver genstart.
+
+### Aktivitet 2 – Button
+`Button` åbner device-noden med Posix `open()` i konstruktøren og lukker den med `close()` i destruktoren (RAII). `ButtonThread()` kører hvert 200. ms: Den læser værdien med `read()`, koder den med `Message::encodeButtonData()`, opretter en `btn`-besked med `std::make_unique` og overdrager ejerskabet til brokeren med `std::move`. Knappen er aktiv lav, så 0 betyder, at den er trykket.
+
+### Aktivitet 3 – Accelerometer
+`Accelerometer` bruger user-space SPI (`/dev/spidev0.0`).
+- `initSPI()` åbner noden og sætter SPI-mode 0, 8 bit pr. ord og 1 MHz via `ioctl()`.
+- `readReg()` sætter læse-bitten (0x80) på adressen og springer den første modtagne dummy-byte over.
+- `writeReg()` sender adresse og data med læse-bitten slået fra.
+- `startAccel()` laver en dummy-læsning, som skifter BMI160 til SPI-mode, og skriver derefter 0x11 til kommandoregisteret (normal mode).
+- `isAccelDataAvailable()` tjekker bit 7 i statusregisteret, og `readAccel()` læser 6 bytes fra register 0x12.
+
+Tråden venter på data med en sleep på 100 µs mellem hvert tjek. Hver akse samles til en `int16_t`, divideres med 16384 LSB/g (±2 g) og publiceres som en `accl`-besked. Loggeren abonnerer på `accl`.
+
+### Aktivitet 4 – GameControl
+`onMessage()` sender beskeder videre til den rigtige handler ud fra deres topic. `handleAccelerometer()` flytter bolden efter tabellen i opgaven med en hysterese på 0,25 g og en hastighed på 2 pixels, og bolden holdes inden for skærmen (x ∈ [0;120], y ∈ [0;24]). Scoren øges med (|x| + |y|)·100. Hysteresen bruges også her, så scoren ikke stiger, når boardet holdes vandret. `handleButton()` centrerer bolden (64, 16) og nulstiller scoren.
+
+### Byg og kør
+```bash
+mkdir build && cd build
+cmake ..
+make
+./balance_ball
+```
