@@ -366,7 +366,20 @@ During peer-reviewing, you will be evaluated according to this rubrics. Read the
 ## Løsning (aktivitet 1–4)
 
 ### Aktivitet 1 – GPIO-driver
-Vi bruger GPIO-driveren fra øvelsen *Linux Device Driver*. Den bygges og indlæses med `insmod`, hvorefter device-noderne `/dev/my_gpio-btn` og `/dev/my_gpio-led` er tilgængelige. Vi testede noderne, før vi gik videre. Driveren skal indlæses igen efter hver genstart.
+Driveren ligger i mappen `driver/` (`mygpio.c`, `mygpio-dt.dts` og `Makefile`) og er bygget efter øvelsen *Linux Device Driver*, aktivitet 1–4. Den er en character driver, der opretter to noder:
+- `/dev/mygpio-btn` (minor 0): `read()` returnerer knappens værdi som "0" eller "1" (aktiv lav).
+- `/dev/mygpio-led` (minor 1): `write()` med "0" eller "1" slukker eller tænder LED'en.
+
+Hvilke GPIO'er der bruges, står i device tree overlayen. I `probe()` reserveres knappen med `gpiod_get_index(dev, "my", 0, GPIOD_IN)` og LED'en med `gpiod_get_index(dev, "my", 1, GPIOD_OUT_LOW)`, og i `remove()` frigives de med `gpiod_put()`. `read()` og `write()` bruger `iminor()` til at finde ud af, om kaldet gælder knappen eller LED'en, og `write()` tjekker med `gpiod_get_direction()`, at GPIO'en er en output. I `init()` registreres character driveren, klassen og de to noder, og `exit()` rydder op i omvendt rækkefølge.
+
+Byg og indlæs (skal gøres efter hver genstart):
+```bash
+cd driver
+make && make dtb
+sudo insmod mygpio.ko
+sudo dtoverlay -d . mygpio-dt.dtbo
+ls -l /dev/mygpio*
+```
 
 ### Aktivitet 2 – Button
 `Button` åbner device-noden med Posix `open()` i konstruktøren og lukker den med `close()` i destruktoren (RAII). `ButtonThread()` kører hvert 200. ms: Den læser værdien med `read()`, koder den med `Message::encodeButtonData()`, opretter en `btn`-besked med `std::make_unique` og overdrager ejerskabet til brokeren med `std::move`. Knappen er aktiv lav, så 0 betyder, at den er trykket.

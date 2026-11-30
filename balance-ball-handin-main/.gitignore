@@ -64,3 +64,11 @@ build/
 # DrawIO
 *.drawio.dtmp
 *.drawio.bkp
+# Kernedriverens Makefile skal med i repoet
+!driver/Makefile
+# Byggefiler fra kernemodulet
+*.ko
+*.mod.c
+*.symvers
+*.order
+*.dtbo

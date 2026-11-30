@@ -1,0 +1,15 @@
+# FIL: Makefile - bygger kernemodulet mygpio.ko og device tree overlayen
+obj-m := mygpio.o
+ccflags-y := -std=gnu99 -Wno-declaration-after-statement
+
+KERNELDIR ?= ~/linux
+
+all default: modules
+install: modules_install
+
+modules modules_install help clean:
+	$(MAKE) -C $(KERNELDIR) M=$(shell pwd) $@
+
+# Byg device tree overlay
+dtb:
+	dtc -@ -I dts -O dtb -o mygpio-dt.dtbo mygpio-dt.dts

@@ -1,0 +1,18 @@
+/* FIL: mygpio-dt.dts - Device tree overlay til Raspberry Pi 5 */
+/* Indeks 0 = knap, indeks 1 = LED.                                     */
+/* Tjek GPIO-numrene i /sys/kernel/debug/gpio og HAT'ens diagram.       */
+/dts-v1/;
+/plugin/;
+/ {
+    compatible = "brcm,bcm2712";
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+            my-gpio-device {
+                compatible = "au-ece, my-gpio";
+                my-gpios = <&rp1_gpio 27 0>,   /* Knap (GPIO27) */
+                           <&rp1_gpio 26 0>;   /* LED  (GPIO26) - ret til jeres LED-GPIO */
+            };
+        };
+    };
+};
