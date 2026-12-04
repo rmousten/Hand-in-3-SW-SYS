@@ -18,13 +18,15 @@ Led::~Led()
 
 void Led::on()
 {
-    if (write(fd, "1", 1) < 0)
+    char val = '1';
+    if (write(fd, &val, sizeof(val)) < 0)
         perror("Led: write failed");
 }
 
 void Led::off()
 {
-    if (write(fd, "0", 1) < 0)
+    char val = '0';
+    if (write(fd, &val, sizeof(val)) < 0)
         perror("Led: write failed");
 }
 

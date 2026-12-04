@@ -31,12 +31,13 @@ void Broker::publish(std::unique_ptr<Message> msg)
 
         copiedSubscribers = it->second;
 
-        for (auto& subscriberWeak : copiedSubscribers)
-        {
-            if (auto consumer = subscriberWeak.lock())
-                consumer->onMessage(*msg);
-        }
     } 
+
+    for (auto& subscriberWeak : copiedSubscribers)
+    {
+        if (auto consumer = subscriberWeak.lock())
+            consumer->onMessage(*msg);
+    }
 
 }
 

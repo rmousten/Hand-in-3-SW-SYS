@@ -1,7 +1,5 @@
 #include <thread>
 #include <iostream>
-#include <cmath>
-#include <algorithm>
 #include "display.hpp"
 #include "bitmaps.hpp"
 #include "message.hpp"
@@ -26,8 +24,11 @@ GameControl::GameControl(Display& display) : display(&display) {
 }
 
 void GameControl::handleAccelerometer(const std::string& data) {
-    const int speed = 2;
+    const int speed = 4;
     double x, y, z;
+    std::string value;
+
+
 
     // Afkod beskeden til x, y og z
     Message::decodeAccelerometerData(data, &x, &y, &z);
@@ -47,8 +48,23 @@ void GameControl::handleAccelerometer(const std::string& data) {
     double ay = std::abs(y) < hys ? 0.0 : y;
     gameState.score += (std::abs(ax) + std::abs(ay)) * 100;
 
+
+    // Check om bolden er indenfor skærmgrænsen og initialiser value
+    if (gameState.ball_x >= maxX || gameState.ball_x <= minX || 
+        gameState.ball_y <= minY || gameState.ball_y >= maxY) {
+        value = "1"; 
+    } else {
+        value = "0";
+    }
+
+    // Publish en besked med "boundary" som topic og value
+    auto msg = std::make_unique<Message>("boundary", value);
+    Broker::getInstance().publish(std::move(msg));  
+    
+
     // Opdater displayet
     display->drawDisplay(gameState);
+
 }
 
 void GameControl::handleButton(const std::string& data) {
@@ -66,18 +82,21 @@ void GameControl::handleButton(const std::string& data) {
     }
 }
 
-/*
-* TODO:
-* Create handler for 'boundary' messages
-* Subtract score by 1000 if the data value is "1"
-*/
+
+void GameControl::handleBoundary(const std::string& data) {
+    // hvis bolden er udenfor skærmgrænsen, træk 1000 fra gamescoren
+    if (data == "1")
+        gameState.score -= 1000;    
+}
+
 
 
 void GameControl::onMessage(const Message& msg){
 
-    // Send beskeden videre til den rigtige handler ud fra topic
     if (msg.topic.compare("btn") == 0)
         handleButton(msg.data);
     else if (msg.topic.compare("accl") == 0)
         handleAccelerometer(msg.data);
+    else if (msg.topic.compare("boundary") == 0)
+        handleBoundary(msg.data);
 }

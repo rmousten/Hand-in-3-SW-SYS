@@ -26,14 +26,20 @@ int main(int argc, char *argv[]) {
   auto gameCtrl = std::make_shared<GameControl>(display);
   Broker::getInstance().subscribe("accl", gameCtrl);
   Broker::getInstance().subscribe("btn", gameCtrl);
+  Broker::getInstance().subscribe("boundary", gameCtrl);
 
   auto logger = std::make_shared<Logger>();
   Broker::getInstance().subscribe("btn", logger);
-  Broker::getInstance().subscribe("accl", logger);   // Aktivitet 3: log accelerometerdata
+  Broker::getInstance().subscribe("accl", logger); // Aktivitet 3: log accelerometer data
+  Broker::getInstance().subscribe("boundary", logger); // Akvitet 5: log boundary data
+
+  auto led_ = std::make_shared<Led>("/dev/mygpio-led");
+  Broker::getInstance().subscribe("boundary", led_);
 
   // Create Publishers
   Accelerometer accl("/dev/spidev0.0");
   Button but27("/dev/mygpio-btn", 27);
+
 
   // Start Publisher threads
   std::thread t1([&accl]() { accl.accelerometerThread(); });
